@@ -2,21 +2,48 @@ package tests;
 
 import client.CourierClient;
 import generator.CourierGenerator;
+import io.qameta.allure.Description;
+import io.qameta.allure.junit4.DisplayName;
 import model.Courier;
 import model.CourierCredentials;
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import utils.RestAssuredConfig;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import static constants.ApiMessages.ACCOUNT_NOT_FOUND;
 import static constants.ApiMessages.NOT_ENOUGH_DATA_FOR_LOGIN;
+import static org.apache.http.HttpStatus.SC_BAD_REQUEST;
+import static org.apache.http.HttpStatus.SC_CREATED;
+import static org.apache.http.HttpStatus.SC_NOT_FOUND;
+import static org.apache.http.HttpStatus.SC_OK;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 
 public class CourierLoginTest extends RestAssuredConfig {
 
     private final CourierClient courierClient = new CourierClient();
+    private Courier courier;
     private Integer courierId;
+
+    @Before
+    public void setUp() {
+        courier = CourierGenerator.getRandomCourier();
+
+        courierClient.create(courier)
+                .then()
+                .statusCode(SC_CREATED);
+
+        courierId = courierClient.login(CourierCredentials.from(courier))
+                .then()
+                .statusCode(SC_OK)
+                .body("id", notNullValue())
+                .extract()
+                .path("id");
+    }
 
     @After
     public void tearDown() {
@@ -26,30 +53,32 @@ public class CourierLoginTest extends RestAssuredConfig {
     }
 
     @Test
-    public void courierCanLogin() {
-        Courier courier = createTestCourier();
-
+    @DisplayName("Курьер может авторизоваться")
+    @Description("Проверка успешной авторизации курьера")
+    public void courierCanLoginTest() {
         courierClient.login(CourierCredentials.from(courier))
                 .then()
-                .statusCode(200)
+                .statusCode(SC_OK)
                 .body("id", notNullValue());
     }
 
     @Test
-    public void cannotLoginWithoutLogin() {
-        Courier courier = createTestCourier();
-        String body = "{ \"password\": \"" + courier.getPassword() + "\" }";
+    @DisplayName("Нельзя авторизоваться без логина")
+    @Description("Проверка ошибки при авторизации без логина")
+    public void cannotLoginWithoutLoginTest() {
+        Map<String, Object> body = new HashMap<>();
+        body.put("password", courier.getPassword());
 
-        courierClient.loginWithRawBody(body)
+        courierClient.login(body)
                 .then()
-                .statusCode(400)
+                .statusCode(SC_BAD_REQUEST)
                 .body("message", equalTo(NOT_ENOUGH_DATA_FOR_LOGIN));
     }
 
     @Test
-    public void cannotLoginWithEmptyPassword() {
-        Courier courier = createTestCourier();
-
+    @DisplayName("Нельзя авторизоваться без пароля")
+    @Description("Проверка ошибки при авторизации без пароля")
+    public void cannotLoginWithoutPasswordTest() {
         CourierCredentials credentials = new CourierCredentials(
                 courier.getLogin(),
                 ""
@@ -57,14 +86,14 @@ public class CourierLoginTest extends RestAssuredConfig {
 
         courierClient.login(credentials)
                 .then()
-                .statusCode(400)
+                .statusCode(SC_BAD_REQUEST)
                 .body("message", equalTo(NOT_ENOUGH_DATA_FOR_LOGIN));
     }
 
     @Test
-    public void cannotLoginWithWrongLogin() {
-        Courier courier = createTestCourier();
-
+    @DisplayName("Нельзя авторизоваться с неверным логином")
+    @Description("Проверка ошибки при авторизации с неверным логином")
+    public void cannotLoginWithWrongLoginTest() {
         CourierCredentials credentials = new CourierCredentials(
                 "wrong_" + courier.getLogin(),
                 courier.getPassword()
@@ -72,14 +101,14 @@ public class CourierLoginTest extends RestAssuredConfig {
 
         courierClient.login(credentials)
                 .then()
-                .statusCode(404)
+                .statusCode(SC_NOT_FOUND)
                 .body("message", equalTo(ACCOUNT_NOT_FOUND));
     }
 
     @Test
-    public void cannotLoginWithWrongPassword() {
-        Courier courier = createTestCourier();
-
+    @DisplayName("Нельзя авторизоваться с неверным паролем")
+    @Description("Проверка ошибки при авторизации с неверным паролем")
+    public void cannotLoginWithWrongPasswordTest() {
         CourierCredentials credentials = new CourierCredentials(
                 courier.getLogin(),
                 "wrong_password"
@@ -87,12 +116,14 @@ public class CourierLoginTest extends RestAssuredConfig {
 
         courierClient.login(credentials)
                 .then()
-                .statusCode(404)
+                .statusCode(SC_NOT_FOUND)
                 .body("message", equalTo(ACCOUNT_NOT_FOUND));
     }
 
     @Test
-    public void cannotLoginAsNonExistentCourier() {
+    @DisplayName("Нельзя авторизоваться несуществующим курьером")
+    @Description("Проверка ошибки при авторизации несуществующего курьера")
+    public void cannotLoginAsNonExistentCourierTest() {
         CourierCredentials credentials = new CourierCredentials(
                 "not_exist_" + System.currentTimeMillis(),
                 "1234"
@@ -100,23 +131,7 @@ public class CourierLoginTest extends RestAssuredConfig {
 
         courierClient.login(credentials)
                 .then()
-                .statusCode(404)
+                .statusCode(SC_NOT_FOUND)
                 .body("message", equalTo(ACCOUNT_NOT_FOUND));
-    }
-
-    private Courier createTestCourier() {
-        Courier courier = CourierGenerator.getRandomCourier();
-
-        courierClient.create(courier)
-                .then()
-                .statusCode(201);
-
-        courierId = courierClient.login(CourierCredentials.from(courier))
-                .then()
-                .statusCode(200)
-                .extract()
-                .path("id");
-
-        return courier;
     }
 }
