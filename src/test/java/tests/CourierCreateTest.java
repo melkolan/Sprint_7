@@ -10,9 +10,6 @@ import org.junit.After;
 import org.junit.Test;
 import utils.RestAssuredConfig;
 
-import java.util.HashMap;
-import java.util.Map;
-
 import static constants.ApiMessages.LOGIN_ALREADY_USED;
 import static constants.ApiMessages.NOT_ENOUGH_DATA_FOR_CREATE;
 import static org.apache.http.HttpStatus.SC_BAD_REQUEST;
@@ -74,11 +71,9 @@ public class CourierCreateTest extends RestAssuredConfig {
     @DisplayName("Нельзя создать курьера без логина")
     @Description("Проверка ошибки при создании курьера без логина")
     public void cannotCreateCourierWithoutLoginTest() {
-        Map<String, Object> body = new HashMap<>();
-        body.put("password", "1234");
-        body.put("firstName", "saske");
+        Courier invalidCourier = new Courier(null, "1234", "saske");
 
-        courierClient.create(body)
+        courierClient.create(invalidCourier)
                 .then()
                 .statusCode(SC_BAD_REQUEST)
                 .body("message", equalTo(NOT_ENOUGH_DATA_FOR_CREATE));
@@ -88,11 +83,9 @@ public class CourierCreateTest extends RestAssuredConfig {
     @DisplayName("Нельзя создать курьера без пароля")
     @Description("Проверка ошибки при создании курьера без пароля")
     public void cannotCreateCourierWithoutPasswordTest() {
-        Map<String, Object> body = new HashMap<>();
-        body.put("login", "ninja_" + System.currentTimeMillis());
-        body.put("firstName", "saske");
+        Courier invalidCourier = new Courier("ninja_" + System.currentTimeMillis(), null, "saske");
 
-        courierClient.create(body)
+        courierClient.create(invalidCourier)
                 .then()
                 .statusCode(SC_BAD_REQUEST)
                 .body("message", equalTo(NOT_ENOUGH_DATA_FOR_CREATE));

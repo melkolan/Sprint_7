@@ -11,9 +11,6 @@ import org.junit.Before;
 import org.junit.Test;
 import utils.RestAssuredConfig;
 
-import java.util.HashMap;
-import java.util.Map;
-
 import static constants.ApiMessages.ACCOUNT_NOT_FOUND;
 import static constants.ApiMessages.NOT_ENOUGH_DATA_FOR_LOGIN;
 import static org.apache.http.HttpStatus.SC_BAD_REQUEST;
@@ -66,10 +63,9 @@ public class CourierLoginTest extends RestAssuredConfig {
     @DisplayName("Нельзя авторизоваться без логина")
     @Description("Проверка ошибки при авторизации без логина")
     public void cannotLoginWithoutLoginTest() {
-        Map<String, Object> body = new HashMap<>();
-        body.put("password", courier.getPassword());
+        CourierCredentials invalidCredentials = new CourierCredentials(null, courier.getPassword());
 
-        courierClient.login(body)
+        courierClient.login(invalidCredentials)
                 .then()
                 .statusCode(SC_BAD_REQUEST)
                 .body("message", equalTo(NOT_ENOUGH_DATA_FOR_LOGIN));
@@ -79,12 +75,9 @@ public class CourierLoginTest extends RestAssuredConfig {
     @DisplayName("Нельзя авторизоваться без пароля")
     @Description("Проверка ошибки при авторизации без пароля")
     public void cannotLoginWithoutPasswordTest() {
-        CourierCredentials credentials = new CourierCredentials(
-                courier.getLogin(),
-                ""
-        );
+        CourierCredentials invalidCredentials = new CourierCredentials(courier.getLogin(), "");
 
-        courierClient.login(credentials)
+        courierClient.login(invalidCredentials)
                 .then()
                 .statusCode(SC_BAD_REQUEST)
                 .body("message", equalTo(NOT_ENOUGH_DATA_FOR_LOGIN));
